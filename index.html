@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radisson Hotel Assistant</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --brand: #c9a24d; --brand-dark: #8a6a2b;      /* champagne gold (accent) / deep gold (text on white) */
+    --navy: #0c1a30; --navy-2: #16294a;           /* midnight navy */
+    --ink: #1b2430; --muted: #6b7280; --line: #e7e0d3;
+    --panel: #ffffff; --soft: #f7f4ee; --dark: #0c1a30;
+    --serif: Georgia, "Playfair Display", "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+
+  /* Demo page background. Swap the image URL (or remove it) when you use your own site.
+     If the image is missing, the navy gradient is shown instead. */
+  body {
+    background:
+      linear-gradient(rgba(12, 26, 48, .55), rgba(12, 26, 48, .78)),
+      url("/static/bg.jpg") center top / cover no-repeat fixed,
+      linear-gradient(135deg, #0c1a30 0%, #16294a 55%, #2a3f66 100%) fixed;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+  }
+
+  /* DEMO ONLY: hotel-style hero text behind the chat. Remove with the .hero element below on your own site. */
+  .hero {
+    position: fixed; inset: 0; z-index: 1; display: grid; place-content: center;
+    text-align: center; color: #fff; padding: 24px; pointer-events: none;
+  }
+  .hero .stars { color: var(--brand); letter-spacing: 8px; font-size: 14px; }
+  .hero h2 {
+    margin: 10px 0 8px; font-family: var(--serif); font-weight: 500;
+    font-size: clamp(34px, 6vw, 64px); letter-spacing: .03em;
+  }
+  .hero p { margin: 0; color: #dcd4c0; font-size: clamp(14px, 2vw, 18px); letter-spacing: .08em; text-transform: uppercase; }
+  .hero .rule { width: 72px; height: 2px; background: var(--brand); margin: 18px auto 0; }
+
+  /* ---------- Launcher (minimized state) ---------- */
+  .launcher {
+    position: fixed; right: 24px; bottom: 24px; z-index: 1000;
+    width: 60px; height: 60px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--navy); color: var(--brand); border: 2px solid var(--brand);
+    display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(201, 162, 77, .35), 0 2px 6px rgba(0, 0, 0, .35);
+    transition: transform .2s ease, background .2s ease, color .2s ease;
+  }
+  .launcher:hover { background: var(--brand); color: var(--navy); transform: scale(1.06); }
+  .launcher:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+  .launcher svg { grid-area: 1 / 1; width: 28px; height: 28px; transition: transform .25s ease, opacity .2s ease; }
+  .launcher .ico-close { opacity: 0; transform: rotate(-90deg) scale(.6); }
+  .launcher.open .ico-chat { opacity: 0; transform: rotate(90deg) scale(.6); }
+  .launcher.open .ico-close { opacity: 1; transform: none; }
+
+  .nudge {
+    position: fixed; right: 94px; bottom: 36px; z-index: 999;
+    background: #fff; color: var(--ink); padding: 9px 14px; border-radius: 12px;
+    font-size: 14px; font-weight: 500; cursor: pointer; border-left: 3px solid var(--brand);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+    opacity: 0; transform: translateX(8px); pointer-events: none;
+    animation: nudge-in .35s ease 1.2s forwards;
+  }
+  .nudge::after {
+    content: ""; position: absolute; right: -6px; top: 50%; margin-top: -6px;
+    width: 12px; height: 12px; background: #fff; transform: rotate(45deg);
+  }
+  .nudge.gone { display: none; }
+  @keyframes nudge-in { to { opacity: 1; transform: none; pointer-events: auto; } }
+
+  /* ---------- Chat panel (maximized state, anchored bottom-right) ---------- */
+  .panel {
+    position: fixed; right: 24px; bottom: 100px; z-index: 1000;
+    width: min(380px, calc(100vw - 48px));
+    height: min(600px, calc(100vh - 124px));
+    display: flex; flex-direction: column;
+    background: var(--panel); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45), 0 4px 14px rgba(0, 0, 0, .25);
+    transform-origin: bottom right;
+    opacity: 0; visibility: hidden; transform: translateY(14px) scale(.94);
+    transition: opacity .2s ease, transform .22s ease, visibility 0s linear .22s;
+  }
+  .panel.open {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity .2s ease, transform .22s ease, visibility 0s;
+  }
+
+  .panel header {
+    display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px;
+    background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; border-bottom: 3px solid var(--brand);
+  }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex: none;
+    background: var(--brand); color: var(--navy); display: grid; place-items: center;
+    font-family: var(--serif); font-weight: 700; font-size: 15px; letter-spacing: .5px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .25);
+  }
+  .titles { flex: 1; min-width: 0; }
+  .titles h1 { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: 600; letter-spacing: .02em; line-height: 1.2; }
+  .titles p { margin: 2px 0 0; font-size: 12px; color: #c9bfa5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: none; cursor: pointer;
+    background: transparent; color: #cfd2d8; display: grid; place-items: center;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+  .icon-btn:focus-visible { outline: 2px solid #fff; }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  #messages {
+    flex: 1; overflow-y: auto; padding: 16px; background: var(--soft);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg {
+    max-width: 86%; padding: 9px 13px; border-radius: 14px; word-wrap: break-word; overflow-wrap: anywhere;
+  }
+  .msg.user { align-self: flex-end; background: var(--navy); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+  .msg.bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.error { align-self: flex-start; background: #fee2e2; color: #991b1b; border-bottom-left-radius: 4px; }
+  /* Formatted bot replies */
+  .msg.bot { line-height: 1.55; }
+  .msg.bot p { margin: 0 0 8px; }
+  .msg.bot > :last-child { margin-bottom: 0; }
+  .msg.bot strong { font-weight: 650; color: var(--navy); }
+  .msg.bot u { text-decoration: underline; text-decoration-color: #000; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  .msg.bot a { color: var(--brand-dark); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  .msg.bot a:hover { color: var(--brand); }
+  .msg.bot h4 {
+    margin: 12px 0 5px; padding-bottom: 4px; font-size: 13px; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--brand-dark); font-family: var(--serif);
+    border-bottom: 1px solid var(--line);
+  }
+  .msg.bot > h4:first-child { margin-top: 0; }
+  .msg.bot ul, .msg.bot ol { margin: 2px 0 8px; padding-left: 20px; }
+  .msg.bot li { margin: 3px 0; padding-left: 2px; }
+  .msg.bot ul li::marker { color: var(--brand); }
+  .msg.bot ol li::marker { color: var(--brand-dark); font-weight: 650; }
+  .msg.bot li > ul, .msg.bot li > ol { margin: 3px 0 2px; }
+  .msg.bot hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+
+  .typing { display: flex; gap: 4px; padding: 13px 14px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: #a3a8b0; animation: bounce 1.1s infinite ease-in-out; }
+  .typing span:nth-child(2) { animation-delay: .15s; }
+  .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .chip {
+    border: 1px solid var(--brand); color: var(--navy); background: #fff;
+    padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .chip:hover { background: var(--navy); color: var(--brand); border-color: var(--navy); }
+
+  form { display: flex; align-items: flex-end; gap: 8px; padding: 12px; background: #fff; border-top: 1px solid var(--line); }
+  textarea {
+    flex: 1; resize: none; max-height: 110px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--soft);
+    color: var(--ink); font: inherit; outline: none;
+  }
+  textarea:focus { border-color: var(--brand); background: #fff; }
+  #send {
+    width: 42px; height: 42px; flex: none; border: none; border-radius: 12px; cursor: pointer;
+    background: var(--navy); color: var(--brand); display: grid; place-items: center;
+  }
+  #send:hover { background: var(--brand); color: var(--navy); }
+  #send:disabled { opacity: .5; cursor: not-allowed; }
+  #send svg { width: 18px; height: 18px; }
+
+  /* DEMO ONLY: shortcut to the booking enquiries page.
+     Remove this block, the .appts-link element and the DEMO ONLY script when you use the chat on your own site. */
+  .appts-link {
+    position: fixed; bottom: 24px; left: 24px; z-index: 900;
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+    background: rgba(12, 26, 48, .88); color: #fff; text-decoration: none; font-size: 14px; font-weight: 600;
+    border: 1px solid rgba(201, 162, 77, .6); box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .appts-link:hover { background: var(--brand); color: var(--navy); border-color: var(--brand); }
+  .appts-link:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+  .appts-link svg { width: 17px; height: 17px; flex: none; }
+  .appts-badge {
+    min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: var(--navy); font-weight: 700;
+    font-size: 12px; line-height: 20px; text-align: center;
+  }
+  .appts-badge[hidden] { display: none; }
+  .appts-link:hover .appts-badge { background: var(--navy); color: var(--brand); }
+  @media (max-width: 600px) {          /* phones: top-left, clear of the chat button and its bubble */
+    .appts-link { top: 12px; bottom: auto; left: 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel, .launcher, .launcher svg, .nudge, .typing span { transition: none !important; animation: none !important; }
+    .nudge { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- DEMO ONLY: shortcut to the booking enquiries page (the number shows new enquiries) -->
+<a class="appts-link" href="/admin/manage" id="appts-link">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M8 2.5v4"/><path d="M16 2.5v4"/></svg>
+  Booking Enquiries
+  <span class="appts-badge" id="appts-badge" hidden></span>
+</a>
+
+<!-- DEMO ONLY: hotel-style hero text -->
+<div class="hero" aria-hidden="true">
+  <div class="stars">★ ★ ★ ★ ★</div>
+  <h2>Radisson Hotels</h2>
+  <p>Stays &middot; Resorts &middot; Meetings &amp; Events</p>
+  <div class="rule"></div>
+</div>
+
+<div class="nudge" id="nudge">Planning a stay? Ask me 🛎️</div>
+
+<button class="launcher" id="launcher" type="button" aria-label="Open chat" aria-expanded="false" aria-controls="panel">
+  <svg class="ico-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 18h18"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M12 8V6"/><path d="M10 6h4"/><path d="M2.5 21h19"/>
+  </svg>
+  <svg class="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 9l6 6 6-6"/>
+  </svg>
+</button>
+
+<section class="panel" id="panel" role="dialog" aria-label="Radisson Hotel Assistant" inert>
+  <header>
+    <div class="avatar" aria-hidden="true">RH</div>
+    <div class="titles">
+      <h1>Radisson Hotel Assistant</h1>
+      <p>Stays, deals, Rewards &amp; more</p>
+    </div>
+    <button class="icon-btn" id="new-chat" type="button" title="New chat" aria-label="New chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+    <button class="icon-btn" id="minimize" type="button" title="Minimize" aria-label="Minimize chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </header>
+
+  <div id="messages" aria-live="polite"></div>
+
+  <form id="form">
+    <textarea id="input" rows="1" placeholder="Ask about hotels, deals or booking..." aria-label="Message"></textarea>
+    <button id="send" type="submit" aria-label="Send">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+    </button>
+  </form>
+</section>
+
+<script>
+  const launcher = document.getElementById("launcher");
+  const panel = document.getElementById("panel");
+  const nudge = document.getElementById("nudge");
+  const messagesEl = document.getElementById("messages");
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const sendBtn = document.getElementById("send");
+  const newChatBtn = document.getElementById("new-chat");
+  const minimizeBtn = document.getElementById("minimize");
+
+  // Whatever goes wrong (server error, network down, bad response), the user sees this
+  // as a normal bot message. Real error details stay in the server console.
+  const ERROR_MESSAGE = "Something went wrong. Please try again later.";
+  const WELCOME = "Welcome! I'm the **Radisson Hotel assistant**. Ask me about our **hotel brands**, **destinations**, **resorts**, **Radisson Rewards**, **current deals**, **meetings & events**, or **booking enquiries**.";
+  const SUGGESTIONS = [
+    "Which hotel brands do you have?",
+    "What are the Radisson Rewards benefits?",
+    "Are there any current deals?",
+    "How does the Best Rate Guarantee work?",
+    "How do I contact customer care?",
+    "Make a booking enquiry"
+  ];
+
+  // Kept in memory only: reloading the page starts a fresh chat, matching the empty window.
+  let sessionId = null;
+
+  /* ---------- open / minimize ---------- */
+  function setOpen(open) {
+    panel.classList.toggle("open", open);
+    panel.inert = !open;
+    launcher.classList.toggle("open", open);
+    launcher.setAttribute("aria-expanded", String(open));
+    launcher.setAttribute("aria-label", open ? "Minimize chat" : "Open chat");
+    if (open) {
+      nudge.classList.add("gone");
+      setTimeout(() => input.focus(), 220);
+    }
+  }
+  const isOpen = () => panel.classList.contains("open");
+
+  launcher.addEventListener("click", () => setOpen(!isOpen()));
+  nudge.addEventListener("click", () => setOpen(true));
+  minimizeBtn.addEventListener("click", () => { setOpen(false); launcher.focus(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isOpen()) { setOpen(false); launcher.focus(); }
+  });
+
+  /* ---------- safe, minimal markdown for bot replies ---------- */
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  // Inline formatting: **bold**, __underline__, and [text](url). Input is escaped first.
+  function inline(raw) {
+    const stash = [];
+    const put = (html) => "\u0000" + (stash.push(html) - 1) + "\u0000";
+    const link = (href, label) => put('<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + "</a>");
+
+    const bold = (x) => x.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+    let s = esc(raw);
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => link(url, label));
+    // Explicit __underline__ (must start at a word boundary, so URLs like a__b are left alone).
+    s = s.replace(/(^|[\s(])__([^_]+?)__(?=$|[\s).,;:!?])/g, (_, pre, inner) =>
+      pre + put("<u>" + bold(inner.replace(/(https?:\/\/[^\s<)]+)/g, (u) => link(u, u))) + "</u>"));
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+?)([.,;:!?]*)(?=\s|$|\)|\u0000)/g,
+      (_, pre, url, tail) => pre + link(url, url) + tail);
+    s = bold(s);
+    // Restore placeholders; repeat so links nested inside __underline__ are restored too.
+    for (let n = 0; n < 4 && s.includes("\u0000"); n++) s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[+i]);
+    return s;
+  }
+
+  // Block formatting: ### headings, - / * / • bullets (one nested level), 1. numbered lists, ---, paragraphs.
+  function renderMarkdown(text) {
+    const out = [];
+    let list = null;                       // { tag: "ul" | "ol", items: [{ html, sub: [] }] }
+    const flush = () => {
+      if (!list) return;
+      const li = list.items.map((it) =>
+        "<li>" + it.html + (it.sub.length ? "<ul>" + it.sub.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") + "</li>"
+      ).join("");
+      out.push("<" + list.tag + ">" + li + "</" + list.tag + ">");
+      list = null;
+    };
+
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) { flush(); continue; }
+
+      const h = line.match(/^\s*#{1,4}\s+(.*?)\s*#*\s*$/);
+      if (h) { flush(); out.push("<h4>" + inline(h[1]) + "</h4>"); continue; }
+
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); out.push("<hr>"); continue; }
+
+      const ul = line.match(/^(\s*)[*\-•]\s+(.*)$/);
+      const ol = line.match(/^(\s*)\d+[.)]\s+(.*)$/);
+      if (ul || ol) {
+        const m = ul || ol, tag = ul ? "ul" : "ol";
+        if (list && list.tag !== tag && m[1].length < 2) flush();
+        if (!list) list = { tag, items: [] };
+        if (m[1].length >= 2 && list.items.length) list.items[list.items.length - 1].sub.push(inline(m[2]));
+        else list.items.push({ html: inline(m[2]), sub: [] });
+        continue;
+      }
+
+      flush();
+      out.push("<p>" + inline(line.trim()) + "</p>");
+    }
+    flush();
+    return out.join("");
+  }
+
+  /* ---------- messages ---------- */
+  function scrollDown() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  function addMessage(text, kind) {
+    const div = document.createElement("div");
+    div.className = "msg " + kind;
+    if (kind === "bot") div.innerHTML = renderMarkdown(text);   // input is HTML-escaped first
+    else div.textContent = text;
+    messagesEl.appendChild(div);
+    scrollDown();
+    return div;
+  }
+
+  function addTyping() {
+    const div = document.createElement("div");
+    div.className = "msg bot typing";
+    div.setAttribute("aria-label", "Assistant is typing");
+    div.innerHTML = "<span></span><span></span><span></span>";
+    messagesEl.appendChild(div);
+    scrollDown();
+    return div;
+  }
+
+  function showWelcome() {
+    messagesEl.innerHTML = "";
+    addMessage(WELCOME, "bot");
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    chips.id = "chips";
+    SUGGESTIONS.forEach((q) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = q;
+      b.addEventListener("click", () => sendMessage(q));
+      chips.appendChild(b);
+    });
+    messagesEl.appendChild(chips);
+  }
+
+  function autoGrow() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 110) + "px";
+  }
+
+  async function sendMessage(text) {
+    if (sendBtn.disabled) return;
+    const chips = document.getElementById("chips");
+    if (chips) chips.remove();
+
+    addMessage(text, "user");
+    const typing = addTyping();
+    sendBtn.disabled = true;
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, session_id: sessionId }),
+      });
+      const data = await res.json();
+      typing.remove();
+
+      if (!res.ok || !data.reply) {
+        addMessage(ERROR_MESSAGE, "bot");
+      } else {
+        sessionId = data.session_id;
+        addMessage(data.reply, "bot");
+      }
+    } catch (err) {
+      typing.remove();
+      addMessage(ERROR_MESSAGE, "bot");
+    } finally {
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || sendBtn.disabled) return;
+    input.value = "";
+    autoGrow();
+    sendMessage(text);
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  input.addEventListener("input", autoGrow);
+
+  newChatBtn.addEventListener("click", async () => {
+    if (sessionId) {
+      try {
+        await fetch("/api/reset", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId }),
+        });
+      } catch (e) {}
+    }
+    sessionId = null;
+    showWelcome();
+    input.focus();
+  });
+
+  showWelcome();
+
+  // DEMO ONLY: show how many new enquiries are waiting on the Booking Enquiries button.
+  async function updateApptBadge() {
+    try {
+      const res = await fetch("/admin/api/appointments?status=new", { cache: "no-store" });
+      if (!res.ok) return;
+      const n = (await res.json()).counts.new;
+      const badge = document.getElementById("appts-badge");
+      badge.textContent = n > 99 ? "99+" : String(n);
+      badge.hidden = !(n > 0);
+    } catch (e) { /* the button still works without the number */ }
+  }
+  updateApptBadge();
+  setInterval(updateApptBadge, 15000);
+</script>
+</body>
+</html>

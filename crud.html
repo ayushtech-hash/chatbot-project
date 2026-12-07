@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Hotel Management | Radisson Hotels</title>
+<style>
+  :root {
+    --brand: #c9a24d; --brand-dark: #8a6a2b;
+    --navy: #0c1a30; --navy-2: #16294a;
+    --ink: #1b2430; --muted: #6b7280; --line: #e7e0d3;
+    --bg: #f6f3ee; --panel: #ffffff; --danger: #b3162b;
+    --serif: Georgia, "Playfair Display", "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.5; }
+
+  header { background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; border-bottom: 3px solid var(--brand); }
+  .bar { width: 100%; padding: 14px clamp(16px, 2vw, 32px); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--brand); color: var(--navy); display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 15px; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+  .titles { flex: 1; min-width: 200px; }
+  .titles h1 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: .02em; line-height: 1.2; }
+  .titles p { margin: 2px 0 0; font-size: 13px; color: #c9bfa5; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: rgba(255,255,255,.12); }
+  .ask-fab { position: fixed; bottom: 20px; right: 20px; z-index: 60; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 2px solid var(--brand); background: var(--navy); color: var(--brand); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(12,26,48,.35); }
+  .ask-fab:focus-visible, .ask-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .ask-fab:hover { background: var(--brand); color: var(--navy); }
+  .ask-fab svg { width: 18px; height: 18px; }
+  .ask-panel {
+    position: fixed; right: 20px; bottom: 76px; z-index: 60; width: min(400px, calc(100vw - 32px));
+    height: min(580px, calc(100vh - 100px)); display: flex; flex-direction: column; overflow: hidden;
+    background: var(--panel); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.2);
+    transform-origin: bottom right; opacity: 0; visibility: hidden; transform: translateY(12px) scale(.96);
+    transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s;
+  }
+  .ask-panel.open { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .2s ease, visibility 0s; }
+  .ask-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; color: #fff;
+    background: linear-gradient(135deg,var(--navy),var(--navy-2)); border-bottom: 3px solid var(--brand); }
+  .ask-head .t { flex: 1; min-width: 0; }
+  .ask-head strong { display: block; font-family: var(--serif); font-size: 16px; font-weight: 600; }
+  .ask-head span { display: block; font-size: 12px; color: #c9bfa5; }
+  .ask-btn { border: 0; background: transparent; color: #d9d2c0; cursor: pointer; padding: 6px 9px; border-radius: 8px; font: inherit; font-size: 13px; }
+  .ask-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+  #ask-msgs { flex: 1; overflow-y: auto; padding: 14px; background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+  .cmsg { max-width: 90%; padding: 9px 13px; border-radius: 14px; overflow-wrap: anywhere; line-height: 1.55; }
+  .cmsg.user { align-self: flex-end; background: var(--navy); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+  .cmsg.bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .cmsg.bot p { margin: 0 0 8px; }
+  .cmsg.bot > :last-child { margin-bottom: 0; }
+  .cmsg.bot strong { color: var(--navy); font-weight: 650; }
+  .cmsg.bot u { text-decoration-color: #000; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  .cmsg.bot a { color: var(--brand-dark); font-weight: 500; }
+  .cmsg.bot h4 { margin: 12px 0 5px; padding-bottom: 4px; font-family: var(--serif); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--brand-dark); border-bottom: 1px solid var(--line); }
+  .cmsg.bot > h4:first-child { margin-top: 0; }
+  .cmsg.bot ul, .cmsg.bot ol { margin: 2px 0 8px; padding-left: 20px; }
+  .cmsg.bot li { margin: 3px 0; }
+  .cmsg.bot ul li::marker { color: var(--brand); }
+  .cmsg.bot hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+  .ctyping { display: flex; gap: 4px; padding: 13px 14px; }
+  .ctyping span { width: 7px; height: 7px; border-radius: 50%; background: #a3a8b0; animation: cbounce 1.1s infinite ease-in-out; }
+  .ctyping span:nth-child(2) { animation-delay: .15s; } .ctyping span:nth-child(3) { animation-delay: .3s; }
+  @keyframes cbounce { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+  .cchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cchip { border: 1px solid var(--brand); color: var(--navy); background: #fff; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; }
+  .cchip:hover { background: var(--navy); color: var(--brand); border-color: var(--navy); }
+
+  main { width: 100%; padding: 20px clamp(16px, 2vw, 32px); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .tab { padding: 10px 18px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; margin-bottom: -1px; }
+  .tab:hover { color: var(--navy); }
+  .tab[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--brand); }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .toolbar input[type="search"] { flex: 1; min-width: 220px; max-width: 420px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: #fff; border: 1px solid #d8cdb3; border-radius: 10px; padding: 9px 12px; width: 100%; }
+  .toolbar input, .toolbar select { width: auto; }
+  .toolbar select { max-width: 220px; }
+  input:focus, select:focus, textarea:focus { border-color: var(--brand); }
+  .count { color: var(--muted); font-size: 14px; margin-left: auto; }
+  .primary { background: var(--navy); color: var(--brand); border: 2px solid var(--brand); padding: 9px 16px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+  .primary:hover { background: var(--brand); color: var(--navy); }
+  .primary:disabled { opacity: .5; cursor: not-allowed; }
+  .ghost { background: #fff; color: var(--ink); border: 1px solid #d8cdb3; padding: 9px 16px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+  .ghost:hover { border-color: var(--navy); }
+  .danger { background: var(--danger); color: #fff; border: 0; padding: 10px 16px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+  .danger:hover { background: #8f1022; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { font-family: var(--serif); text-align: left; padding: 11px 14px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: #faf8f3; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: #fcfbf8; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .name { font-weight: 600; }
+  .ref { font-weight: 700; color: var(--navy); }
+  .none { color: #9ca3af; }
+  .actions-cell { white-space: nowrap; text-align: right; }
+  .link { background: none; border: 0; padding: 4px 8px; font: inherit; font-weight: 600; color: var(--brand-dark); cursor: pointer; border-radius: 6px; }
+  .link:hover { background: #f3ead2; }
+  .link.del { color: var(--danger); }
+  .link.del:hover { background: #fde8eb; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .badge.gold { background: #f8edd2; color: #7a5a14; }
+  .badge.blue { background: #dce8f8; color: #1d4a8a; }
+  .badge.green { background: #dcf5e4; color: #17673a; }
+  .badge.grey { background: #eceef1; color: #4b5563; }
+  .badge.amber { background: #fff1d6; color: #8a5a00; }
+  .state { padding: 44px 20px; text-align: center; color: var(--muted); }
+  .state strong { display: block; color: var(--ink); font-family: var(--serif); font-size: 17px; margin-bottom: 4px; }
+
+  dialog { border: 0; padding: 0; border-radius: 16px; width: min(660px, 94vw); max-height: 92vh; box-shadow: 0 24px 60px rgba(0,0,0,.4); color: var(--ink); }
+  dialog::backdrop { background: rgba(12, 26, 48, .55); }
+  .dlg-head { padding: 16px 22px; background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; border-bottom: 3px solid var(--brand); font-family: var(--serif); font-size: 18px; font-weight: 600; }
+  .dlg-body { padding: 20px 22px; overflow-y: auto; max-height: calc(92vh - 150px); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.wide { grid-column: 1 / -1; }
+  .field label { font-size: 13px; font-weight: 600; color: var(--navy); }
+  .field label .req { color: var(--danger); }
+  .field .hint { font-size: 12px; color: var(--muted); }
+  .field.check { flex-direction: row; align-items: center; gap: 10px; }
+  .field.check input { width: auto; }
+  textarea { min-height: 70px; resize: vertical; }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; background: #faf8f3; border-top: 1px solid var(--line); }
+  .error { display: none; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fde8eb; color: #8f1022; font-size: 14px; border: 1px solid #f5c2c9; }
+  .error.show { display: block; }
+  .summary { grid-column: 1 / -1; padding: 10px 14px; border-radius: 10px; background: #f8edd2; color: #5e4510; font-size: 14px; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 10px; border-left: 4px solid var(--brand); box-shadow: 0 8px 24px rgba(0,0,0,.3); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .toast.err { border-left-color: #ef4444; }
+
+  @media (max-width: 760px) {
+    .bar, main { padding-left: 14px; padding-right: 14px; }
+    .count { margin-left: 0; width: 100%; }
+    .toolbar input[type="search"], .toolbar select { max-width: none; width: 100%; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    thead { position: absolute; left: -9999px; }
+    tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    td { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 4px 0; border: 0; }
+    td::before { content: attr(data-label); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+    .actions-cell { text-align: left; }
+  }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  #ask-form { display: flex; align-items: flex-end; gap: 8px; padding: 12px; background: #fff; border-top: 1px solid var(--line); }
+  #ask-input { flex: 1; resize: none; max-height: 110px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: text; background: var(--bg); color: var(--ink); font: inherit; outline: none; }
+  #ask-input:focus { border-color: var(--brand); background: #fff; }
+  #ask-send { width: 42px; height: 42px; flex: none; border: 0; border-radius: 12px; cursor: pointer; background: var(--navy); color: var(--brand); display: grid; place-items: center; }
+  #ask-send:hover { background: var(--brand); color: var(--navy); }
+  #ask-send:disabled { opacity: .5; cursor: not-allowed; }
+  #ask-send svg { width: 18px; height: 18px; }
+  @media (max-width: 520px) { .ask-fab { right: 12px; bottom: 12px; } .ask-panel { right: 12px; bottom: 68px; } }
+
+  /* Assistant panel: slightly smaller text, message box as tall as the send button */
+  .ask-head strong { font-size: 15px; }
+  .ask-head span { font-size: 11.5px; }
+  .ask-btn { font-size: 12.5px; }
+  .cmsg { padding: 8px 12px; font-size: 14px; line-height: 1.5; }
+  .cchip { padding: 5px 11px; font-size: 12.5px; }
+  #ask-input { height: 42px; min-height: 42px; line-height: 20px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="avatar" aria-hidden="true">RH</div>
+    <div class="titles">
+      <h1>Hotel Management</h1>
+      <p>Radisson Hotels &middot; bookings, hotels, rooms and guests</p>
+    </div>
+    <a class="btn" href="/admin/appointments">Booking enquiries</a>
+  </div>
+</header>
+
+<main>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Sections"></div>
+
+  <div class="toolbar" id="toolbar">
+    <input type="search" id="search" aria-label="Search">
+    <span id="filters" style="display:contents"></span>
+    <span class="count" id="count" aria-live="polite"></span>
+    <button class="primary" id="add" type="button"></button>
+  </div>
+
+  <div class="card"><div class="scroll" id="table-wrap"></div></div>
+</main>
+
+<dialog id="form-dialog" aria-labelledby="form-title">
+  <form id="form" novalidate>
+    <div class="dlg-head" id="form-title"></div>
+    <div class="dlg-body">
+      <p class="error" id="form-error" role="alert"></p>
+      <div class="grid" id="form-fields"></div>
+    </div>
+    <div class="dlg-foot">
+      <button class="ghost" type="button" id="form-cancel">Cancel</button>
+      <button class="primary" type="submit" id="form-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="dlg-head" id="confirm-title">Delete</div>
+  <div class="dlg-body">
+    <p class="error" id="confirm-error" role="alert"></p>
+    <p id="confirm-text" style="margin:0"></p>
+  </div>
+  <div class="dlg-foot">
+    <button class="ghost" type="button" id="confirm-cancel">Cancel</button>
+    <button class="danger" type="button" id="confirm-ok">Delete</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<button class="ask-fab" id="ask-fab" type="button" aria-expanded="false" aria-controls="ask-panel">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.1a8.4 8.4 0 0 1-.9-3.9A8.5 8.5 0 0 1 12.5 3.5 8.4 8.4 0 0 1 21 11.5z"/></svg>
+  Ask the Assistant
+</button>
+
+<section class="ask-panel" id="ask-panel" role="dialog" aria-label="Enquiry assistant" inert>
+  <div class="ask-head">
+    <div class="t"><strong>Enquiry assistant</strong><span>Answers from the live enquiries database</span></div>
+    <button class="ask-btn" id="ask-new" type="button">New chat</button>
+    <button class="ask-btn" id="ask-close" type="button" aria-label="Close assistant">&#10005;</button>
+  </div>
+  <div id="ask-msgs" aria-live="polite"></div>
+  <form id="ask-form">
+    <textarea id="ask-input" rows="1" placeholder="Ask about enquiries..." aria-label="Message"></textarea>
+    <button id="ask-send" type="submit" aria-label="Send">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+    </button>
+  </form>
+</section>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+  const fmtDate = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso + "T00:00:00");
+    return isNaN(d) ? iso : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
+
+  // Builds DOM safely: text is always set with textContent, never as HTML.
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid);
+    return n;
+  }
+  const two = (a, b) => [el("div", { text: a }), b ? el("div", { class: "sub", text: b }) : null];
+  const badge = (text, tone) => el("span", { class: "badge " + tone, text });
+  const none = (t) => el("span", { class: "none", text: t || "\u2014" });
+
+  let toastTimer;
+  function toast(msg, isErr) {
+    const t = $("toast");
+    t.textContent = msg; t.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = "toast"), 3200);
+  }
+
+  async function api(method, path, body) {
+    const res = await fetch(path, {
+      method, cache: "no-store",
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
+  }
+
+  const cache = {};
+  async function lookup(name) {
+    if (!cache[name]) cache[name] = (await api("GET", "/admin/api/" + name)).items;
+    return cache[name];
+  }
+  const clearCache = () => { for (const k of Object.keys(cache)) delete cache[k]; };
+
+  const ROOM_STATUS = [["available", "Available"], ["maintenance", "Maintenance"], ["out_of_service", "Out of service"]];
+  const BOOKING_STATUS = [["confirmed", "Confirmed"], ["checked_in", "Checked in"], ["checked_out", "Checked out"], ["cancelled", "Cancelled"]];
+  const label = (list, v) => (list.find((x) => x[0] === v) || [v, v])[1];
+  const roomTone = { available: "green", maintenance: "amber", out_of_service: "grey" };
+  const bookingTone = { confirmed: "gold", checked_in: "blue", checked_out: "green", cancelled: "grey" };
+
+  // ---------------------------------------------------------------------------
+  // What each section shows, filters by, and asks for in its form.
+  // ---------------------------------------------------------------------------
+  const ENT = {
+    bookings: {
+      tab: "Bookings", add: "Add booking", search: "Search guest, hotel, room or #reference",
+      noun: "booking", title: (i) => `booking #${i.id}`,
+      filters: [
+        { key: "status", all: "All statuses", options: BOOKING_STATUS },
+        { key: "hotel_id", all: "All hotels", lookup: "hotels", text: (h) => h.name },
+      ],
+      columns: [
+        ["Ref", (i) => el("span", { class: "ref", text: "#" + i.id })],
+        ["Guest", (i) => two(i.guest_name, i.guest_email)],
+        ["Hotel / Room", (i) => two(i.hotel_name, `Room ${i.room_number} \u00b7 ${i.room_type}`)],
+        ["Stay", (i) => two(`${fmtDate(i.check_in)} \u2192 ${fmtDate(i.check_out)}`, plural(i.nights, "night"))],
+        ["Guests", (i) => two(plural(i.adults, "adult"), i.children ? plural(i.children, "child", "children") : "")],
+        ["Total", (i) => el("span", { class: "name", text: money.format(i.total_price) })],
+        ["Status", (i) => badge(label(BOOKING_STATUS, i.status), bookingTone[i.status] || "grey")],
+      ],
+    },
+    hotels: {
+      tab: "Hotels", add: "Add hotel", search: "Search name, city or country",
+      noun: "hotel", title: (i) => i.name,
+      filters: [{ key: "active", all: "Active and inactive", options: [["1", "Active"], ["0", "Inactive"]] }],
+      columns: [
+        ["Hotel", (i) => two(i.name, i.address)],
+        ["Location", (i) => two(i.city, i.country)],
+        ["Contact", (i) => (i.phone || i.email) ? two(i.phone, i.email) : none("None")],
+        ["Stars", (i) => i.star_rating ? el("span", { text: "\u2605".repeat(i.star_rating) }) : none("Not rated")],
+        ["Rooms", (i) => el("span", { text: String(i.room_count) })],
+        ["Status", (i) => badge(i.active ? "Active" : "Inactive", i.active ? "green" : "grey")],
+      ],
+    },
+    rooms: {
+      tab: "Rooms", add: "Add room", search: "Search room number, type or hotel",
+      noun: "room", title: (i) => `room ${i.room_number} at ${i.hotel_name}`,
+      filters: [
+        { key: "hotel_id", all: "All hotels", lookup: "hotels", text: (h) => h.name },
+        { key: "status", all: "All statuses", options: ROOM_STATUS },
+      ],
+      columns: [
+        ["Hotel", (i) => two(i.hotel_name, i.hotel_city)],
+        ["Room", (i) => el("span", { class: "name", text: i.room_number })],
+        ["Type", (i) => el("span", { text: i.room_type })],
+        ["Sleeps", (i) => el("span", { text: String(i.capacity) })],
+        ["Price / night", (i) => el("span", { class: "name", text: money.format(i.price_per_night) })],
+        ["Status", (i) => badge(label(ROOM_STATUS, i.status), roomTone[i.status] || "grey")],
+        ["Notes", (i) => i.notes ? el("span", { text: i.notes }) : none("None")],
+      ],
+    },
+    guests: {
+      tab: "Guests", add: "Add guest", search: "Search name, email or phone",
+      noun: "guest", title: (i) => i.full_name,
+      filters: [],
+      columns: [
+        ["Guest", (i) => el("span", { class: "name", text: i.full_name })],
+        ["Contact", (i) => two(i.email, i.phone)],
+        ["Bookings", (i) => el("span", { text: String(i.booking_count) })],
+        ["Notes", (i) => i.notes ? el("span", { text: i.notes }) : none("None")],
+        ["Added", (i) => el("span", { class: "sub", text: (i.created_at || "").slice(0, 10) })],
+      ],
+    },
+  };
+  const ORDER = ["bookings", "hotels", "rooms", "guests"];
+
+  // Form fields per section. `item` is null when adding.
+  async function fieldsFor(entity, item) {
+    const opt = (v, t) => [String(v), t];
+    if (entity === "hotels") return [
+      { key: "name", label: "Hotel name", type: "text", required: true, wide: true },
+      { key: "city", label: "City", type: "text", required: true },
+      { key: "country", label: "Country", type: "text", value: "India" },
+      { key: "address", label: "Address", type: "text", wide: true },
+      { key: "phone", label: "Phone", type: "tel", placeholder: "+91 731 400 0000" },
+      { key: "email", label: "Email", type: "email" },
+      { key: "star_rating", label: "Star rating", type: "select", options: [["", "Not rated"], ...[1, 2, 3, 4, 5].map((n) => opt(n, plural(n, "star")))] },
+      { key: "active", label: "Active (can take bookings)", type: "checkbox", value: true },
+    ];
+    if (entity === "rooms") {
+      const hotels = await lookup("hotels");
+      return [
+        { key: "hotel_id", label: "Hotel", type: "select", required: true, wide: true, blank: "Select a hotel", options: hotels.map((h) => opt(h.id, `${h.name} (${h.city})`)), hint: hotels.length ? "" : "Add a hotel first." },
+        { key: "room_number", label: "Room number", type: "text", required: true },
+        { key: "room_type", label: "Room type", type: "text", required: true, list: ["Standard", "Deluxe", "Executive", "Suite", "Family"] },
+        { key: "capacity", label: "Sleeps (guests)", type: "number", min: 1, max: 20, value: 2, required: true },
+        { key: "price_per_night", label: "Price per night (\u20b9)", type: "number", min: 1, step: 1, required: true },
+        { key: "status", label: "Status", type: "select", options: ROOM_STATUS, value: "available", hint: "Only 'Available' rooms can be booked." },
+        { key: "notes", label: "Notes", type: "textarea", wide: true },
+      ];
+    }
+    if (entity === "guests") return [
+      { key: "full_name", label: "Full name", type: "text", required: true, wide: true },
+      { key: "email", label: "Email", type: "email", required: true },
+      { key: "phone", label: "Phone", type: "tel", required: true, placeholder: "+91 98765 43210" },
+      { key: "notes", label: "Notes", type: "textarea", wide: true },
+    ];
+    const [guests, hotels] = await Promise.all([lookup("guests"), lookup("hotels")]);
+    return [
+      { key: "guest_id", label: "Guest", type: "select", required: true, wide: true, blank: "Select a guest", options: guests.map((g) => opt(g.id, `${g.full_name} (${g.email})`)), hint: guests.length ? "" : "Add a guest first." },
+      { key: "_hotel", label: "Hotel", type: "select", required: true, ui: true, blank: "Select a hotel", options: hotels.filter((h) => h.active || (item && item.hotel_id === h.id)).map((h) => opt(h.id, `${h.name} (${h.city})`)), value: item ? String(item.hotel_id) : "" },
+      { key: "status", label: "Status", type: "select", options: BOOKING_STATUS, value: "confirmed" },
+      { key: "check_in", label: "Check-in", type: "date", required: true },
+      { key: "check_out", label: "Check-out", type: "date", required: true },
+      { key: "adults", label: "Adults", type: "number", min: 1, max: 20, value: 1, required: true },
+      { key: "children", label: "Children", type: "number", min: 0, max: 20, value: 0 },
+      { key: "room_id", label: "Room (free for these dates)", type: "select", required: true, wide: true, blank: "Select a room", options: [] },
+      { key: "notes", label: "Notes", type: "textarea", wide: true },
+    ];
+  }
+
+  // ---------------------------------------------------------------------------
+  // State and the list
+  // ---------------------------------------------------------------------------
+  const state = {};                       // per section: { q, filters }
+  for (const k of ORDER) state[k] = { q: "", filters: {} };
+  let current = "bookings";
+  let loadToken = 0;
+
+  function renderTabs() {
+    $("tabs").replaceChildren(...ORDER.map((k) => el("button", {
+      class: "tab", type: "button", role: "tab", "aria-selected": String(k === current), text: ENT[k].tab,
+      onclick: () => { location.hash = k; },
+    })));
+  }
+
+  async function renderToolbar() {
+    const cfg = ENT[current], st = state[current];
+    $("search").placeholder = cfg.search;
+    $("search").setAttribute("aria-label", cfg.search);
+    $("search").value = st.q;
+    $("add").textContent = "+ " + cfg.add;
+    const boxes = [];
+    for (const f of cfg.filters) {
+      const options = f.lookup ? (await lookup(f.lookup)).map((x) => [String(x.id), f.text(x)]) : f.options;
+      const sel = el("select", { "aria-label": f.all, onchange: (e) => { st.filters[f.key] = e.target.value; load(); } },
+        el("option", { value: "", text: f.all }),
+        ...options.map(([v, t]) => el("option", { value: v, text: t })));
+      sel.value = st.filters[f.key] || "";
+      boxes.push(sel);
+    }
+    $("filters").replaceChildren(...boxes);
+  }
+
+  function renderTable(items) {
+    const cfg = ENT[current];
+    $("count").textContent = plural(items.length, cfg.noun);
+    if (!items.length) {
+      const filtering = state[current].q || Object.values(state[current].filters).some(Boolean);
+      $("table-wrap").replaceChildren(el("div", { class: "state" },
+        el("strong", { text: filtering ? "Nothing matches" : `No ${cfg.noun}s yet` }),
+        filtering ? "Try a different search or filter." : `Use "${cfg.add}" to create the first one.`));
+      return;
+    }
+    const head = el("tr", {}, ...cfg.columns.map(([t]) => el("th", { scope: "col", text: t })), el("th", { scope: "col", text: "" }));
+    const rows = items.map((item) => el("tr", {},
+      ...cfg.columns.map(([t, render]) => el("td", { "data-label": t }, render(item))),
+      el("td", { class: "actions-cell", "data-label": "" },
+        el("button", { class: "link", type: "button", text: "Edit", "aria-label": "Edit " + cfg.title(item), onclick: () => openForm(item) }),
+        el("button", { class: "link del", type: "button", text: "Delete", "aria-label": "Delete " + cfg.title(item), onclick: () => openDelete(item) }))));
+    $("table-wrap").replaceChildren(el("table", { "aria-label": cfg.tab }, el("thead", {}, head), el("tbody", {}, ...rows)));
+  }
+
+  async function load() {
+    const token = ++loadToken, entity = current, st = state[entity];
+    const params = new URLSearchParams();
+    if (st.q) params.set("q", st.q);
+    for (const [k, v] of Object.entries(st.filters)) if (v) params.set(k, v);
+    try {
+      const data = await api("GET", `/admin/api/${entity}?${params}`);
+      if (token === loadToken) renderTable(data.items);
+    } catch (e) {
+      if (token !== loadToken) return;
+      $("count").textContent = "";
+      $("table-wrap").replaceChildren(el("div", { class: "state" }, el("strong", { text: "Could not load " + ENT[entity].tab.toLowerCase() }),
+        e.message, el("div", {}, el("button", { class: "ghost", type: "button", text: "Try again", style: "margin-top:12px", onclick: load }))));
+    }
+  }
+
+  async function show(entity) {
+    current = ENT[entity] ? entity : "bookings";
+    renderTabs();
+    $("table-wrap").replaceChildren(el("div", { class: "state", text: "Loading\u2026" }));
+    try { await renderToolbar(); } catch (e) { /* the list reports the error */ }
+    load();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Add / edit form
+  // ---------------------------------------------------------------------------
+  const dlg = $("form-dialog"), form = $("form");
+  let editing = null, specs = [], roomToken = 0, roomsPending = Promise.resolve();
+
+  function control(spec, value) {
+    const common = { id: "f_" + spec.key, name: spec.key };
+    if (spec.type === "select") {
+      const sel = el("select", { ...common, required: spec.required },
+        spec.blank ? el("option", { value: "", text: spec.blank }) : null,
+        ...spec.options.map(([v, t]) => el("option", { value: v, text: t })));
+      sel.value = value == null ? "" : String(value);
+      return sel;
+    }
+    if (spec.type === "textarea") { const t = el("textarea", { ...common, maxlength: 500 }); t.value = value ?? ""; return t; }
+    const input = el("input", { ...common, type: spec.type, required: spec.required, min: spec.min, max: spec.max, step: spec.step,
+      placeholder: spec.placeholder, list: spec.list ? "dl_" + spec.key : null, autocomplete: "off" });
+    if (spec.type === "checkbox") input.checked = !!value; else input.value = value ?? "";
+    return input;
+  }
+
+  function buildFields() {
+    const nodes = [];
+    for (const spec of specs) {
+      const value = editing ? (spec.key === "_hotel" ? String(editing.hotel_id) : editing[spec.key]) : spec.value;
+      const input = control(spec, value);
+      const lab = el("label", { for: "f_" + spec.key }, spec.label, spec.required ? el("span", { class: "req", text: " *" }) : null);
+      const wrap = spec.type === "checkbox"
+        ? el("div", { class: "field check" + (spec.wide ? " wide" : "") }, input, lab)
+        : el("div", { class: "field" + (spec.wide ? " wide" : "") }, lab, input);
+      if (spec.hint) wrap.append(el("span", { class: "hint", id: "h_" + spec.key, text: spec.hint }));
+      if (spec.list) wrap.append(el("datalist", { id: "dl_" + spec.key }, ...spec.list.map((v) => el("option", { value: v }))));
+      nodes.push(wrap);
+      if (spec.key === "room_id") nodes.push(el("div", { class: "summary", id: "booking-summary", text: "Choose a hotel and dates to see the rooms that are free." }));
+    }
+    $("form-fields").replaceChildren(...nodes);
+    if (current === "bookings") wireBooking();
+  }
+
+  function showFormError(msg) {
+    const box = $("form-error");
+    box.textContent = msg || ""; box.classList.toggle("show", !!msg);
+    if (msg) box.scrollIntoView({ block: "nearest" });
+  }
+
+  async function openForm(item) {
+    editing = item || null;
+    showFormError("");
+    $("form-title").textContent = (item ? "Edit " : "Add ") + ENT[current].noun + (item ? ` \u2013 ${ENT[current].title(item)}` : "");
+    $("form-save").disabled = false;
+    try { specs = await fieldsFor(current, editing); }
+    catch (e) { toast(e.message, true); return; }
+    buildFields();
+    dlg.showModal();
+    const first = form.querySelector("input:not([type=hidden]), select, textarea");
+    if (first) first.focus();
+  }
+
+  // Booking form: the room list always shows only rooms that are free for the chosen hotel, dates and guests.
+  function wireBooking() {
+    const f = (k) => form.elements[k];
+    const rooms = new Map();
+    let wanted = editing ? String(editing.room_id) : "";
+    let timer;
+
+    function summary() {
+      const box = $("booking-summary"), sel = f("room_id").value;
+      const r = rooms.get(sel);
+      if (!r) return;
+      const sameAsRecord = editing && String(editing.room_id) === sel && editing.check_in === f("check_in").value && editing.check_out === f("check_out").value;
+      box.textContent = sameAsRecord
+        ? `${plural(r.nights, "night")} \u00b7 total on record ${money.format(editing.total_price)}`
+        : `${plural(r.nights, "night")} \u00d7 ${money.format(r.price_per_night)} = ${money.format(r.total_price)}`;
+    }
+
+    let lastKey = null;
+    async function refresh() {
+      const token = ++roomToken, box = $("booking-summary"), sel = f("room_id");
+      const hotel = f("_hotel").value, cin = f("check_in").value, cout = f("check_out").value;
+      const guests = (parseInt(f("adults").value, 10) || 0) + (parseInt(f("children").value, 10) || 0);
+      const key = [hotel, cin, cout, guests].join("|");
+      if (key === lastKey) return;                       // nothing that affects the room list has changed
+      lastKey = key;
+      wanted = sel.value || wanted;
+      if (!hotel || !cin || !cout || cout <= cin) {
+        rooms.clear();
+        sel.replaceChildren(el("option", { value: "", text: "Select a room" }));
+        box.textContent = cin && cout && cout <= cin ? "Check-out must be after check-in." : "Choose a hotel and dates to see the rooms that are free.";
+        return;
+      }
+      let data;
+      try {
+        const q = new URLSearchParams({ hotel_id: hotel, check_in: cin, check_out: cout, guests });
+        if (editing) q.set("exclude_booking_id", editing.id);
+        data = await api("GET", "/admin/api/available-rooms?" + q);
+      } catch (e) {
+        if (token === roomToken) { lastKey = null; box.textContent = e.message; }
+        return;
+      }
+      if (token !== roomToken) return;
+      // Build the new list in one go, so the select is never empty while it loads.
+      rooms.clear();
+      const options = [el("option", { value: "", text: "Select a room" })];
+      for (const r of data.items) {
+        rooms.set(String(r.id), r);
+        options.push(el("option", { value: String(r.id), text: `${r.room_number} \u00b7 ${r.room_type} \u00b7 sleeps ${r.capacity} \u00b7 ${money.format(r.price_per_night)}/night` }));
+      }
+      // Keep a booking's current room visible when editing, even if it is no longer in the "free" list.
+      if (editing && String(editing.hotel_id) === hotel && !rooms.has(String(editing.room_id))) {
+        options.push(el("option", { value: String(editing.room_id), text: `${editing.room_number} \u00b7 ${editing.room_type} (current room)` }));
+      }
+      sel.replaceChildren(...options);
+      if (options.some((o) => o.value === wanted)) sel.value = wanted;
+      if (!data.items.length) box.textContent = "No rooms are free for these dates and guests. Try other dates or another hotel.";
+      else { box.textContent = plural(data.items.length, "room") + " free. Choose one."; summary(); }
+    }
+    const run = () => { roomsPending = refresh(); return roomsPending; };
+
+    const later = () => { clearTimeout(timer); timer = setTimeout(run, 150); };
+    for (const k of ["_hotel", "check_in", "check_out", "adults", "children"]) {
+      f(k).addEventListener("change", () => { if (k === "_hotel") { wanted = ""; lastKey = null; } clearTimeout(timer); run(); });
+      f(k).addEventListener("input", later);
+    }
+    f("room_id").addEventListener("change", () => { wanted = f("room_id").value; summary(); });
+    run();
+  }
+
+  function collect() {
+    const body = {};
+    for (const spec of specs) {
+      if (spec.ui) continue;
+      const node = form.elements[spec.key];
+      body[spec.key] = spec.type === "checkbox" ? node.checked : node.value;
+    }
+    return body;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    showFormError("");
+    await roomsPending;                       // a room list that is still loading must finish first
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const save = $("form-save");
+    save.disabled = true;
+    try {
+      const entity = current;
+      if (editing) await api("PUT", `/admin/api/${entity}/${editing.id}`, collect());
+      else await api("POST", `/admin/api/${entity}`, collect());
+      clearCache();
+      dlg.close();
+      toast(editing ? "Changes saved." : "Added.");
+      await renderToolbar(); load();
+    } catch (err) {
+      showFormError(err.message);
+    } finally { save.disabled = false; }
+  });
+  $("form-cancel").addEventListener("click", () => dlg.close());
+
+  // ---------------------------------------------------------------------------
+  // Delete
+  // ---------------------------------------------------------------------------
+  const confirmDlg = $("confirm-dialog");
+  let deleting = null;
+  function openDelete(item) {
+    deleting = item;
+    const err = $("confirm-error"); err.textContent = ""; err.classList.remove("show");
+    $("confirm-title").textContent = "Delete " + ENT[current].noun;
+    $("confirm-text").textContent = `Delete ${ENT[current].title(item)}? This cannot be undone.`;
+    $("confirm-ok").disabled = false;
+    confirmDlg.showModal();
+    $("confirm-cancel").focus();
+  }
+  $("confirm-cancel").addEventListener("click", () => confirmDlg.close());
+  $("confirm-ok").addEventListener("click", async () => {
+    const btn = $("confirm-ok"), err = $("confirm-error");
+    btn.disabled = true;
+    try {
+      await api("DELETE", `/admin/api/${current}/${deleting.id}`);
+      clearCache();
+      confirmDlg.close();
+      toast("Deleted.");
+      await renderToolbar(); load();
+    } catch (e) {
+      err.textContent = e.message; err.classList.add("show");   // e.g. "This hotel still has 3 room(s)..."
+      btn.disabled = false;
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Wiring
+  // ---------------------------------------------------------------------------
+  let searchTimer;
+  $("search").addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { state[current].q = e.target.value.trim(); load(); }, 250);
+  });
+  $("add").addEventListener("click", () => openForm(null));
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+
+  // Management-page assistant
+  const askEls = {
+    fab: $("ask-fab"), panel: $("ask-panel"), msgs: $("ask-msgs"), form: $("ask-form"),
+    input: $("ask-input"), send: $("ask-send"), neu: $("ask-new"), close: $("ask-close"),
+  };
+  const ASK_SUGGESTIONS = ["Summary of enquiries", "Show new enquiries", "Check-ins in the next 7 days"];
+  const ASK_WELCOME = "Hello. I can answer questions about booking enquiries using the **live data**. Try one of the questions below, or ask about a **reference number**, a **guest** or a **hotel**.";
+  let askSession = null;
+
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function inline(raw) {
+    const stash = [];
+    const put = (html) => "\u0000" + (stash.push(html) - 1) + "\u0000";
+    const link = (href, label) => put('<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + "</a>");
+    const bold = (x) => x.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+    let s = esc(raw);
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => link(url, label));
+    s = s.replace(/(^|[\s(])__([^_]+?)__(?=$|[\s).,;:!?])/g, (_, pre, inner) =>
+      pre + put("<u>" + bold(inner.replace(/(https?:\/\/[^\s<)]+)/g, (u) => link(u, u))) + "</u>"));
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+?)([.,;:!?]*)(?=\s|$|\)|\u0000)/g,
+      (_, pre, url, tail) => pre + link(url, url) + tail);
+    s = bold(s);
+    for (let n = 0; n < 4 && s.includes("\u0000"); n++) s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[+i]);
+    return s;
+  }
+
+  function renderMarkdown(text) {
+    const out = [];
+    let list = null;
+    const flush = () => {
+      if (!list) return;
+      const li = list.items.map((it) =>
+        "<li>" + it.html + (it.sub.length ? "<ul>" + it.sub.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") + "</li>"
+      ).join("");
+      out.push("<" + list.tag + ">" + li + "</" + list.tag + ">");
+      list = null;
+    };
+
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) { flush(); continue; }
+      const h = line.match(/^\s*#{1,4}\s+(.*?)\s*#*\s*$/);
+      if (h) { flush(); out.push("<h4>" + inline(h[1]) + "</h4>"); continue; }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); out.push("<hr>"); continue; }
+      const ul = line.match(/^\s*[*\-•]\s+(.*)$/);
+      const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (ul || ol) {
+        const m = ul || ol, tag = ul ? "ul" : "ol";
+        if (list && list.tag !== tag) flush();
+        if (!list) list = { tag, items: [] };
+        list.items.push({ html: inline(m[1]), sub: [] });
+        continue;
+      }
+      flush();
+      out.push("<p>" + inline(line.trim()) + "</p>");
+    }
+    flush();
+    return out.join("");
+  }
+
+  function askScroll() { askEls.msgs.scrollTop = askEls.msgs.scrollHeight; }
+  function askAdd(text, kind) {
+    const div = document.createElement("div");
+    div.className = "cmsg " + kind;
+    if (kind === "bot") div.innerHTML = renderMarkdown(text);
+    else div.textContent = text;
+    askEls.msgs.appendChild(div);
+    askScroll();
+  }
+  function askWelcome() {
+    askEls.msgs.replaceChildren();
+    askAdd(ASK_WELCOME, "bot");
+    const chips = document.createElement("div");
+    chips.className = "cchips";
+    chips.id = "ask-chips";
+    for (const q of ASK_SUGGESTIONS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cchip";
+      b.textContent = q;
+      b.addEventListener("click", () => askSend(q));
+      chips.appendChild(b);
+    }
+    askEls.msgs.appendChild(chips);
+  }
+  function askSetOpen(open) {
+    askEls.panel.classList.toggle("open", open);
+    askEls.panel.inert = !open;
+    askEls.fab.setAttribute("aria-expanded", String(open));
+    if (open) setTimeout(() => askEls.input.focus(), 200);
+  }
+   function askGrow() {
+    const box = askEls.input;
+    box.style.height = "42px";                       // same height as the send button
+    if (box.scrollHeight > 42) box.style.height = Math.min(box.scrollHeight + 2, 110) + "px";
+  }
+  async function askSend(text) {
+    if (askEls.send.disabled) return;
+    const chips = $("ask-chips");
+    if (chips) chips.remove();
+    askAdd(text, "user");
+    const typing = document.createElement("div");
+    typing.className = "cmsg bot ctyping";
+    typing.innerHTML = "<span></span><span></span><span></span>";
+    askEls.msgs.appendChild(typing);
+    askScroll();
+    askEls.send.disabled = true;
+    try {
+      const res = await fetch("/admin/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, session_id: askSession }),
+      });
+      typing.remove();
+      const data = await res.json();
+      if (!res.ok || !data.reply) askAdd("Something went wrong. Please try again later.", "bot");
+      else { askSession = data.session_id; askAdd(data.reply, "bot"); }
+    } catch (e) {
+      typing.remove();
+      askAdd("Something went wrong. Please try again later.", "bot");
+    } finally {
+      askEls.send.disabled = false;
+      askEls.input.focus();
+    }
+  }
+
+  askEls.fab.addEventListener("click", () => askSetOpen(!askEls.panel.classList.contains("open")));
+  askEls.close.addEventListener("click", () => { askSetOpen(false); askEls.fab.focus(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && askEls.panel.classList.contains("open")) { askSetOpen(false); askEls.fab.focus(); }
+  });
+  askEls.form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = askEls.input.value.trim();
+    if (!text || askEls.send.disabled) return;
+    askEls.input.value = "";
+    askGrow();
+    askSend(text);
+  });
+  askEls.input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askEls.form.requestSubmit(); }
+  });
+  askEls.input.addEventListener("input", askGrow);
+  askEls.neu.addEventListener("click", async () => {
+    if (askSession) {
+      try {
+        await fetch("/admin/api/chat/reset", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: askSession }),
+        });
+      } catch (e) {}
+    }
+    askSession = null;
+    askWelcome();
+    askEls.input.focus();
+  });
+  askWelcome();
+})();
+
+
+</script>
+
+</body>
+</html>
